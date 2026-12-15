@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Analisador de Projetos para Vagas
 
-## Getting Started
+Aplicação web que ajuda a escolher quais projetos do portfólio colocar no currículo para cada vaga. Você envia o README de cada projeto, cola a descrição da vaga, e o app devolve um ranking dos projetos que mais combinam com ela, olhando primeiro as stacks.
 
-First, run the development server:
+## O problema
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Ao se candidatar a vagas diferentes, é comum ficar em dúvida sobre quais projetos destacar no currículo. Comparar a stack de cada projeto com os requisitos de cada vaga, um por um, é trabalhoso e fácil de errar.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Como funciona
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+1. Você adiciona seus projetos enviando o arquivo README.md ou o link do README de cada um.
+2. O app lê o README e extrai as tecnologias que o projeto afirma usar.
+3. Você cola a descrição de uma vaga.
+4. O app separa as tecnologias obrigatórias e os diferenciais da vaga e compara com cada projeto.
+5. O resultado mostra os projetos que passam no filtro e os que não passam, com o score, o que cada projeto cobre e o que falta.
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## Regra principal
 
-## Learn More
+A inteligência artificial só extrai informação. O cálculo do score, o filtro e o ranking são feitos por código determinístico, então o mesmo input sempre gera o mesmo resultado.
 
-To learn more about Next.js, take a look at the following resources:
+## Status
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Em desenvolvimento. A lógica foi validada em um protótipo feito no Google AI Studio, e agora está sendo construída a versão completa com banco de dados. A especificação está em `docs/specs/analisador-de-projetos.md`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+## Stack
 
-## Deploy on Vercel
+- Next.js (App Router) com JavaScript
+- React
+- Tailwind CSS 4
+- PostgreSQL com o driver pg
+- Zod para validação de dados
+- Gemini API com o SDK @google/genai
+- ESLint
+- Git e GitHub para versionamento
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Estrutura do repositório
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- `src/` código da aplicação
+- `database/` scripts do banco de dados
+- `docs/` plano e especificação do projeto
+
+## Variáveis de ambiente
+
+O arquivo `.env.example` lista as variáveis necessárias: `DATABASE_URL`, `GEMINI_API_KEY` e `GEMINI_MODEL`.
+
+## Autor
+
+Desenvolvido por **Vinícius Pereira** como projeto de portfólio fullstack.
