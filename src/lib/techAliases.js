@@ -2,7 +2,7 @@
  * Dicionário de tecnologias canônicas, seus sinônimos comuns
  * e tecnologias implícitas (`implies`).
  */
-export const TECH_ALIASES = [
+const TECH_ALIASES = [
   // Linguagens e base web
   {
     canonical: "JavaScript",
@@ -344,3 +344,5 @@ export const TECH_ALIASES = [
     aliases: ["linux", "ubuntu"],
   },
 ];
+
+export default TECH_ALIASES;
