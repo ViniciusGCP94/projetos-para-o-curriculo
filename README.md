@@ -20,28 +20,53 @@ A inteligência artificial só extrai informação. O cálculo do score, o filtr
 
 ## Status
 
-Em desenvolvimento. A lógica foi validada em um protótipo feito no Google AI Studio, e agora está sendo construída a versão completa com banco de dados. A especificação está em `docs/specs/analisador-de-projetos.md`.
+Em desenvolvimento. A lógica foi validada em um protótipo feito no Google AI Studio, e agora está sendo migrada, fase por fase, para a versão completa com Next.js e PostgreSQL.
+
+**O que já está pronto:**
+- Banco de dados PostgreSQL configurado (local e produção no Neon) com schema criado.
+- Rota de verificação `GET /api/health` funcionando.
+- Núcleo determinístico em `src/lib/` concluído (dicionário de tecnologias com sinônimos e implicações, normalização e cálculo de score, filtro e ranking).
 
 ## Stack
 
-- Next.js (App Router) com JavaScript
+- Next.js (App Router) com JavaScript puro
 - React
 - Tailwind CSS 4
-- PostgreSQL com o driver pg
+- PostgreSQL com o driver `pg`
 - Zod para validação de dados
-- Gemini API com o SDK @google/genai
+- Gemini API com o SDK `@google/genai`
 - ESLint
 - Git e GitHub para versionamento
 
 ## Estrutura do repositório
 
-- `src/` código da aplicação
-- `database/` scripts do banco de dados
-- `docs/` plano e especificação do projeto
+- `src/app/` rotas e páginas da aplicação (incluindo `/api/health`)
+- `src/lib/` núcleo puro (dicionário de tecnologias, normalização e matching)
+- `src/server/` código exclusivo de servidor (conexão com o banco)
+- `database/` schema SQL do PostgreSQL
 
 ## Variáveis de ambiente
 
 O arquivo `.env.example` lista as variáveis necessárias: `DATABASE_URL`, `GEMINI_API_KEY` e `GEMINI_MODEL`.
+
+## Como rodar localmente
+
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Crie um arquivo `.env.local` na raiz do projeto com a sua string de conexão do PostgreSQL em `DATABASE_URL`.
+
+3. Inicie o servidor de desenvolvimento:
+```
+npm run dev
+```
+
+4. Para verificar lint e build:
+```
+npm run lint
+npm run build
+```
 
 ## Autor
 
