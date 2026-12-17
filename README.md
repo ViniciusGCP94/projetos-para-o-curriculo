@@ -58,15 +58,15 @@ O arquivo `.env.example` lista as variáveis necessárias: `DATABASE_URL`, `GEMI
 2. Crie um arquivo `.env.local` na raiz do projeto com a sua string de conexão do PostgreSQL em `DATABASE_URL`.
 
 3. Inicie o servidor de desenvolvimento:
-```
-npm run dev
-```
+   ```
+   npm run dev
+   ```
 
 4. Para verificar lint e build:
-```
-npm run lint
-npm run build
-```
+   ```
+   npm run lint
+   npm run build
+   ```
 
 ## Autor
 
