@@ -26,6 +26,7 @@ Em desenvolvimento. A lógica foi validada em um protótipo feito no Google AI S
 - Banco de dados PostgreSQL configurado (local e produção no Neon) com schema criado.
 - Rota de verificação `GET /api/health` funcionando.
 - Núcleo determinístico em `src/lib/` concluído (dicionário de tecnologias com sinônimos e implicações, normalização e cálculo de score, filtro e ranking).
+- Proteção de acesso por senha: tela `/entrar`, rotas `POST /api/auth/login` e `POST /api/auth/logout`, cookie de sessão assinado e `HttpOnly`, e `src/proxy.js` bloqueando as páginas e rotas protegidas.
 
 ## Stack
 
@@ -40,14 +41,15 @@ Em desenvolvimento. A lógica foi validada em um protótipo feito no Google AI S
 
 ## Estrutura do repositório
 
-- `src/app/` rotas e páginas da aplicação (incluindo `/api/health`)
+- `src/app/` rotas e páginas da aplicação (incluindo a tela `/entrar`, `/api/health` e as rotas de autenticação em `/api/auth`)
 - `src/lib/` núcleo puro (dicionário de tecnologias, normalização e matching)
-- `src/server/` código exclusivo de servidor (conexão com o banco)
+- `src/server/` código exclusivo de servidor (conexão com o banco e `auth.js`, com a lógica da sessão)
+- `src/proxy.js` proteção de acesso: redireciona para `/entrar` quem não tem sessão válida
 - `database/` schema SQL do PostgreSQL
 
 ## Variáveis de ambiente
 
-O arquivo `.env.example` lista as variáveis necessárias: `DATABASE_URL`, `GEMINI_API_KEY` e `GEMINI_MODEL`.
+O arquivo `.env.example` lista as variáveis necessárias: `DATABASE_URL`, `APP_PASSWORD`, `APP_SESSION_SECRET`, `GEMINI_API_KEY` e `GEMINI_MODEL`.
 
 ## Como rodar localmente
 
@@ -55,7 +57,7 @@ O arquivo `.env.example` lista as variáveis necessárias: `DATABASE_URL`, `GEMI
 ```bash
 npm install
 ```
-2. Crie um arquivo `.env.local` na raiz do projeto com a sua string de conexão do PostgreSQL em `DATABASE_URL`.
+2. Crie um arquivo `.env.local` na raiz do projeto com a sua string de conexão do PostgreSQL em `DATABASE_URL`, a senha de acesso do app em `APP_PASSWORD` e um texto longo e aleatório em `APP_SESSION_SECRET`, usado para assinar o cookie de sessão. Sem as duas últimas, não é possível entrar no app.
 
 3. Inicie o servidor de desenvolvimento:
 ```
