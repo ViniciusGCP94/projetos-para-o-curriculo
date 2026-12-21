@@ -1,5 +1,5 @@
 import 'server-only';
-import { pool } from '../db.js';
+import pool  from '../db.js';
 
 function mapProjectRow(row) {
   if (!row) return null;
