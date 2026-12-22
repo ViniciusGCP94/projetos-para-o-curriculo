@@ -229,7 +229,7 @@ async function extractRequirementsFromJob(jobText) {
                 items: { type: Type.STRING },
                 description: 'Tecnologias obrigatórias exigidas pela vaga.',
               },
-              niceToHaveTechnologies: {
+              optionalTechnologies: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
                 description: 'Tecnologias diferenciais ou desejáveis.',
@@ -240,7 +240,7 @@ async function extractRequirementsFromJob(jobText) {
               'roleType',
               'seniority',
               'requiredTechnologies',
-              'niceToHaveTechnologies',
+              'optionalTechnologies',
             ],
           },
         },
@@ -251,7 +251,7 @@ async function extractRequirementsFromJob(jobText) {
         VALID_ROLE_TYPES.includes(parsed.roleType) &&
         VALID_SENIORITIES.includes(parsed.seniority) &&
         Array.isArray(parsed.requiredTechnologies) &&
-        Array.isArray(parsed.niceToHaveTechnologies)
+        Array.isArray(parsed.optionalTechnologies)
     );
 
     const jobTitle =
@@ -264,7 +264,7 @@ async function extractRequirementsFromJob(jobText) {
       roleType: data.roleType,
       seniority: data.seniority,
       requiredTechnologies: cleanStringList(data.requiredTechnologies),
-      niceToHaveTechnologies: cleanStringList(data.niceToHaveTechnologies),
+      optionalTechnologies: cleanStringList(data.optionalTechnologies),
     };
   } catch (error) {
     throw classifyGeminiError(error);

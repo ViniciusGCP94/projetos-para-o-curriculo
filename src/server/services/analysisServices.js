@@ -30,12 +30,8 @@ function removeDuplicatesFromOptional(requiredList, optionalList) {
 async function createAnalysis(jobText) {
   const extracted = await extractRequirementsFromJob(jobText);
 
-  const requiredTechnologies = normalizeTechList(
-    extracted.requiredTechnologies
-  );
-  const rawOptional = normalizeTechList(
-    extracted.optionalTechnologies ?? extracted.niceToHaveTechnologies
-  );
+  const requiredTechnologies = normalizeTechList(extracted.requiredTechnologies);
+  const rawOptional = normalizeTechList(extracted.optionalTechnologies);
   const optionalTechnologies = removeDuplicatesFromOptional(
     requiredTechnologies,
     rawOptional
@@ -71,8 +67,8 @@ async function createAnalysis(jobText) {
     passedFilter: match.passedFilter,
     matchedRequired: match.matchedRequired,
     missingRequired: match.missingRequired,
-    matchedOptional: match.matchedOptional ?? match.matchedNiceToHave ?? [],
-    missingOptional: match.missingOptional ?? match.missingNiceToHave ?? [],
+    matchedOptional: match.matchedOptional,
+    missingOptional: match.missingOptional,
     explanation: match.explanation,
   }));
 

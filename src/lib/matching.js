@@ -1,4 +1,4 @@
-import {getImpliedTechnologies, normalizeTechList} from "./normalizeTech.js";
+import { getImpliedTechnologies, normalizeTechList } from './normalizeTech.js';
 
 const PASS_THRESHOLD = 0.5;
 
@@ -41,19 +41,19 @@ function getEffectiveStack(project) {
 }
 
 function normalizeForComparison(techName) {
-  return String(techName || "")
+  return String(techName || '')
     .trim()
     .toLowerCase();
 }
 
 function formatTechList(list, limit = 4) {
   if (!list || list.length === 0) {
-    return "";
+    return '';
   }
   if (list.length <= limit) {
-    return list.join(", ");
+    return list.join(', ');
   }
-  const shown = list.slice(0, limit).join(", ");
+  const shown = list.slice(0, limit).join(', ');
   const remaining = list.length - limit;
   return `${shown} e +${remaining}`;
 }
@@ -65,12 +65,12 @@ function formatTechList(list, limit = 4) {
 function buildMatchExplanation(
   matchedRequired,
   missingRequired,
-  matchedNiceToHave,
+  matchedOptional,
   totalRequired,
-  totalNiceToHave
+  totalOptional
 ) {
   if (totalRequired === 0) {
-    return "A vaga não especificou tecnologias técnicas para comparação.";
+    return 'A vaga não especificou tecnologias técnicas para comparação.';
   }
 
   const coveredCount = matchedRequired.length;
@@ -82,10 +82,10 @@ function buildMatchExplanation(
     parts.push(`Cobre ${coveredCount} de ${totalRequired} obrigatórias`);
   }
 
-  if (totalNiceToHave > 0 && matchedNiceToHave.length > 0) {
-    parts[0] += ` e ${matchedNiceToHave.length} de ${totalNiceToHave} diferenciais`;
+  if (totalOptional > 0 && matchedOptional.length > 0) {
+    parts[0] += ` e ${matchedOptional.length} de ${totalOptional} diferenciais`;
   }
-  parts[0] += ".";
+  parts[0] += '.';
 
   if (missingRequired.length === 1) {
     parts.push(`Falta: ${missingRequired[0]}.`);
@@ -93,7 +93,7 @@ function buildMatchExplanation(
     parts.push(`Faltam: ${formatTechList(missingRequired)}.`);
   }
 
-  return parts.join(" ");
+  return parts.join(' ');
 }
 
 /**
@@ -107,14 +107,14 @@ function evaluateProjectAgainstJob(project, analysis) {
   const rawRequired = Array.isArray(analysis?.requiredTechnologies)
     ? analysis.requiredTechnologies
     : [];
-  const rawNiceToHave = Array.isArray(analysis?.optionalTechnologies)
+  const rawOptional = Array.isArray(analysis?.optionalTechnologies)
     ? analysis.optionalTechnologies
     : [];
 
   // Se não houver obrigatórias, trate os diferenciais como obrigatórios
   const hasOriginalRequired = rawRequired.length > 0;
-  const effectiveRequired = hasOriginalRequired ? rawRequired : rawNiceToHave;
-  const effectiveNiceToHave = hasOriginalRequired ? rawNiceToHave : [];
+  const effectiveRequired = hasOriginalRequired ? rawRequired : rawOptional;
+  const effectiveOptional = hasOriginalRequired ? rawOptional : [];
 
   const matchedRequired = [];
   const missingRequired = [];
@@ -126,13 +126,13 @@ function evaluateProjectAgainstJob(project, analysis) {
     }
   }
 
-  const matchedNiceToHave = [];
-  const missingNiceToHave = [];
-  for (const tech of effectiveNiceToHave) {
+  const matchedOptional = [];
+  const missingOptional = [];
+  for (const tech of effectiveOptional) {
     if (projectSet.has(normalizeForComparison(tech))) {
-      matchedNiceToHave.push(tech);
+      matchedOptional.push(tech);
     } else {
-      missingNiceToHave.push(tech);
+      missingOptional.push(tech);
     }
   }
 
@@ -140,25 +140,25 @@ function evaluateProjectAgainstJob(project, analysis) {
   let passedFilter = false;
 
   if (effectiveRequired.length > 0) {
-    const hasNice = effectiveNiceToHave.length > 0;
-    const reqWeight = hasNice ? 85 : 100;
-    const niceWeight = hasNice ? 15 : 0;
+    const hasOptional = effectiveOptional.length > 0;
+    const reqWeight = hasOptional ? 85 : 100;
+    const optWeight = hasOptional ? 15 : 0;
 
     const reqRatio = matchedRequired.length / effectiveRequired.length;
-    const niceRatio = hasNice
-      ? matchedNiceToHave.length / effectiveNiceToHave.length
+    const optRatio = hasOptional
+      ? matchedOptional.length / effectiveOptional.length
       : 0;
 
-    score = Math.round(reqWeight * reqRatio + niceWeight * niceRatio);
+    score = Math.round(reqWeight * reqRatio + optWeight * optRatio);
     passedFilter = reqRatio >= PASS_THRESHOLD;
   }
 
   const explanation = buildMatchExplanation(
     matchedRequired,
     missingRequired,
-    matchedNiceToHave,
+    matchedOptional,
     effectiveRequired.length,
-    effectiveNiceToHave.length
+    effectiveOptional.length
   );
 
   return {
@@ -167,8 +167,8 @@ function evaluateProjectAgainstJob(project, analysis) {
     passedFilter,
     matchedRequired,
     missingRequired,
-    matchedNiceToHave,
-    missingNiceToHave,
+    matchedOptional,
+    missingOptional,
     explanation,
   };
 }
@@ -194,7 +194,7 @@ function rankProjectsForAnalysis(projects, analysis) {
     const evaluation = evaluateProjectAgainstJob(project, analysis);
     eligible.push({
       ...evaluation,
-      projectName: project.name || "",
+      projectName: project.name || '',
     });
   }
 
@@ -205,8 +205,8 @@ function rankProjectsForAnalysis(projects, analysis) {
     if (b.matchedRequired.length !== a.matchedRequired.length) {
       return b.matchedRequired.length - a.matchedRequired.length;
     }
-    return a.projectName.localeCompare(b.projectName, "pt-BR", {
-      sensitivity: "base",
+    return a.projectName.localeCompare(b.projectName, 'pt-BR', {
+      sensitivity: 'base',
     });
   });
 
@@ -217,8 +217,8 @@ function rankProjectsForAnalysis(projects, analysis) {
     passedFilter: item.passedFilter,
     matchedRequired: item.matchedRequired,
     missingRequired: item.missingRequired,
-    matchedNiceToHave: item.matchedNiceToHave,
-    missingNiceToHave: item.missingNiceToHave,
+    matchedOptional: item.matchedOptional,
+    missingOptional: item.missingOptional,
     explanation: item.explanation,
   }));
 
@@ -233,4 +233,4 @@ export {
   getEffectiveStack,
   evaluateProjectAgainstJob,
   rankProjectsForAnalysis,
-}
+};
