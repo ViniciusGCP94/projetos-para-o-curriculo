@@ -27,6 +27,7 @@ Em desenvolvimento. A lógica foi validada em um protótipo feito no Google AI S
 - Rota de verificação `GET /api/health` funcionando.
 - Núcleo determinístico em `src/lib/` concluído (dicionário de tecnologias com sinônimos e implicações, normalização e cálculo de score, filtro e ranking).
 - Proteção de acesso por senha: tela `/entrar`, rotas `POST /api/auth/login` e `POST /api/auth/logout`, cookie de sessão assinado e `HttpOnly`, e `src/proxy.js` bloqueando as páginas e rotas protegidas.
+- API de projetos em `/api/projects`: validação com Zod, extração da stack a partir do README usando Gemini no servidor, cache por hash SHA-256 (evita chamadas repetidas à IA quando o README não muda), normalização automática e rotas `GET`, `POST`, `PATCH` e `DELETE` (`/api/projects/[id]`).
 
 ## Stack
 
@@ -57,7 +58,14 @@ O arquivo `.env.example` lista as variáveis necessárias: `DATABASE_URL`, `APP_
 ```bash
 npm install
 ```
-2. Crie um arquivo `.env.local` na raiz do projeto com a sua string de conexão do PostgreSQL em `DATABASE_URL`, a senha de acesso do app em `APP_PASSWORD` e um texto longo e aleatório em `APP_SESSION_SECRET`, usado para assinar o cookie de sessão. Sem as duas últimas, não é possível entrar no app.
+2. Crie um arquivo `.env.local` na raiz do projeto com 
+- `DATABASE_URL`: string de conexão do PostgreSQL;
+- `APP_PASSWORD`: senha de acesso do app;
+- `APP_SESSION_SECRET`: texto longo e aleatório usado para assinar o cookie de sessão;
+- `GEMINI_API_KEY`: chave da API do Gemini (gerada no Google AI Studio);
+- `GEMINI_MODEL`: modelo do Gemini utilizado na extração (ex.: gemini-helium).
+
+>Obs: Sem APP_PASSWORD e APP_SESSION_SECRET não é possível entrar no app, e sem as variáveis do Gemini não é possível extrair a stack dos projetos
 
 3. Inicie o servidor de desenvolvimento:
 ```
