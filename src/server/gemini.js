@@ -29,6 +29,7 @@ function getGeminiConfig() {
 }
 
 function classifyGeminiError(error) {
+  
   const rawMessage = String(error?.message || error || '');
   const status = error?.status || error?.statusCode;
 
