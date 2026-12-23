@@ -122,6 +122,7 @@ async function generateJsonWithRetry(ai, requestParams, validator) {
 
       return parsed;
     } catch (err) {
+      console.error(`[gemini] tentativa ${attempt} falhou:`, err?.message || err);
       lastError = err;
       const status = err?.status || err?.statusCode;
       const msg = String(err?.message || '');
@@ -165,7 +166,6 @@ async function extractStackFromReadme(readmeText) {
         contents: buildReadmePrompt(snippet),
         config: {
           systemInstruction: README_SYSTEM_INSTRUCTION,
-          temperature: 0,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -203,8 +203,6 @@ async function extractRequirementsFromJob(jobText) {
         contents: buildJobPrompt(text),
         config: {
           systemInstruction: JOB_SYSTEM_INSTRUCTION,
-          seed: 42,
-          thinkingConfig: { thinkingLevel: 'LOW' },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
