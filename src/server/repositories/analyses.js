@@ -36,13 +36,14 @@ async function createAnalysisWithMatches(analysisData, matches) {
 
     const analysisResult = await client.query(
       `INSERT INTO analyses (
+        job_text,
         job_title,
         role_type,
         seniority,
         required_technologies,
         optional_technologies
       )
-      VALUES ($1, $2, $3, $4, $5)
+      VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING
         id,
         job_title,
@@ -52,6 +53,7 @@ async function createAnalysisWithMatches(analysisData, matches) {
         optional_technologies,
         created_at`,
       [
+        analysisData.jobText,
         analysisData.jobTitle ?? null,
         analysisData.roleType,
         analysisData.seniority,
