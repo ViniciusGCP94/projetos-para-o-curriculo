@@ -32,8 +32,9 @@ CREATE TABLE IF NOT EXISTS matches (
     passed_filter BOOLEAN NOT NULL, -- Indica se a correspondência passou nos filtros
     matched_required TEXT[] NOT NULL DEFAULT '{}', -- Tecnologias obrigatórias que foram correspondidas
     missing_required TEXT[] NOT NULL DEFAULT '{}', -- Tecnologias obrigatórias que estão faltando
-    matched_nice_to_have TEXT[] NOT NULL DEFAULT '{}', -- Tecnologias opcionais que foram correspondidas
-    missing_nice_to_have TEXT[] NOT NULL DEFAULT '{}', -- Tecnologias opcionais que estão faltando
+    matched_optional TEXT[] NOT NULL DEFAULT '{}', -- Tecnologias opcionais que foram correspondidas
+    missing_optional TEXT[] NOT NULL DEFAULT '{}', -- Tecnologias opcionais que estão faltando
+    explanation TEXT, -- Explicação para a correspondência
     CONSTRAINT uq_matches_analysis_project UNIQUE (analysis_id, project_id) -- Restrições de unicidade para análise e projeto
 );
 
