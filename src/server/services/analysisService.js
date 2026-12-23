@@ -29,6 +29,7 @@ function removeDuplicatesFromOptional(requiredList, optionalList) {
 
 async function createAnalysis(jobText) {
   const extracted = await extractRequirementsFromJob(jobText);
+  
 
   const requiredTechnologies = normalizeTechList(extracted.requiredTechnologies);
   const rawOptional = normalizeTechList(extracted.optionalTechnologies);
@@ -72,8 +73,10 @@ async function createAnalysis(jobText) {
     explanation: match.explanation,
   }));
 
+  
   const analysis = await createAnalysisWithMatches(
     {
+      jobText,
       jobTitle: extracted.jobTitle ?? null,
       roleType: extracted.roleType,
       seniority: extracted.seniority,
@@ -82,6 +85,7 @@ async function createAnalysis(jobText) {
     },
     matchesToSave
   );
+  
 
   const ranking = matchesToSave.map((match) => ({
     ...match,
