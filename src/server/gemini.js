@@ -1,8 +1,22 @@
 import 'server-only';
 import { GoogleGenAI, Type } from '@google/genai';
-import { README_SYSTEM_INSTRUCTION, buildReadmePrompt } from './prompts.js';
+import {
+  README_SYSTEM_INSTRUCTION,
+  JOB_SYSTEM_INSTRUCTION,
+  buildReadmePrompt,
+  buildJobPrompt,
+} from './prompts.js';
 
 const MAX_README_CHARS = 15000;
+const VALID_ROLE_TYPES = ['frontend', 'backend', 'fullstack', 'desconhecido'];
+const VALID_SENIORITIES = [
+  'estagio',
+  'trainee',
+  'junior',
+  'pleno',
+  'senior',
+  'desconhecido',
+];
 
 function getGeminiConfig() {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -29,7 +43,6 @@ function getGeminiConfig() {
 }
 
 function classifyGeminiError(error) {
-  
   const rawMessage = String(error?.message || error || '');
   const status = error?.status || error?.statusCode;
 
@@ -109,6 +122,7 @@ async function generateJsonWithRetry(ai, requestParams, validator) {
 
       return parsed;
     } catch (err) {
+      console.error(`[gemini] tentativa ${attempt} falhou:`, err?.message || err);
       lastError = err;
       const status = err?.status || err?.statusCode;
       const msg = String(err?.message || '');
@@ -132,6 +146,13 @@ async function generateJsonWithRetry(ai, requestParams, validator) {
   throw invalidJsonError;
 }
 
+function cleanStringList(list) {
+  return list
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 async function extractStackFromReadme(readmeText) {
   const snippet = String(readmeText || '').slice(0, MAX_README_CHARS);
 
@@ -145,7 +166,6 @@ async function extractStackFromReadme(readmeText) {
         contents: buildReadmePrompt(snippet),
         config: {
           systemInstruction: README_SYSTEM_INSTRUCTION,
-          temperature: 0,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -164,13 +184,93 @@ async function extractStackFromReadme(readmeText) {
       (parsed) => parsed && Array.isArray(parsed.technologies)
     );
 
-    return data.technologies
-      .filter((item) => typeof item === 'string')
-      .map((item) => item.trim())
-      .filter(Boolean);
+    return cleanStringList(data.technologies);
   } catch (error) {
     throw classifyGeminiError(error);
   }
 }
 
-export { extractStackFromReadme, classifyGeminiError };
+async function extractRequirementsFromJob(jobText) {
+  const text = String(jobText || '').trim();
+
+  try {
+    const { ai, model } = getGeminiConfig();
+
+    const data = await generateJsonWithRetry(
+      ai,
+      {
+        model,
+        contents: buildJobPrompt(text),
+        config: {
+          systemInstruction: JOB_SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              jobTitle: {
+                type: Type.STRING,
+                nullable: true,
+                description: 'Título da vaga, ou null se não estiver claro.',
+              },
+              roleType: {
+                type: Type.STRING,
+                enum: VALID_ROLE_TYPES,
+                description: 'Tipo de atuação da vaga.',
+              },
+              seniority: {
+                type: Type.STRING,
+                enum: VALID_SENIORITIES,
+                description: 'Senioridade da vaga sem acento.',
+              },
+              requiredTechnologies: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Tecnologias obrigatórias exigidas pela vaga.',
+              },
+              optionalTechnologies: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Tecnologias diferenciais ou desejáveis.',
+              },
+            },
+            required: [
+              'jobTitle',
+              'roleType',
+              'seniority',
+              'requiredTechnologies',
+              'optionalTechnologies',
+            ],
+          },
+        },
+      },
+      (parsed) =>
+        parsed &&
+        (parsed.jobTitle === null || typeof parsed.jobTitle === 'string') &&
+        VALID_ROLE_TYPES.includes(parsed.roleType) &&
+        VALID_SENIORITIES.includes(parsed.seniority) &&
+        Array.isArray(parsed.requiredTechnologies) &&
+        Array.isArray(parsed.optionalTechnologies)
+    );
+
+    const jobTitle =
+      typeof data.jobTitle === 'string' && data.jobTitle.trim()
+        ? data.jobTitle.trim()
+        : null;
+
+    return {
+      jobTitle,
+      roleType: data.roleType,
+      seniority: data.seniority,
+      requiredTechnologies: cleanStringList(data.requiredTechnologies),
+      optionalTechnologies: cleanStringList(data.optionalTechnologies),
+    };
+  } catch (error) {
+    throw classifyGeminiError(error);
+  }
+}
+
+export {
+  extractStackFromReadme,
+  extractRequirementsFromJob,
+  classifyGeminiError,
+};

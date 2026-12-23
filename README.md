@@ -28,6 +28,8 @@ Em desenvolvimento. A lógica foi validada em um protótipo feito no Google AI S
 - Núcleo determinístico em `src/lib/` concluído (dicionário de tecnologias com sinônimos e implicações, normalização e cálculo de score, filtro e ranking).
 - Proteção de acesso por senha: tela `/entrar`, rotas `POST /api/auth/login` e `POST /api/auth/logout`, cookie de sessão assinado e `HttpOnly`, e `src/proxy.js` bloqueando as páginas e rotas protegidas.
 - API de projetos em `/api/projects`: validação com Zod, extração da stack a partir do README usando Gemini no servidor, cache por hash SHA-256 (evita chamadas repetidas à IA quando o README não muda), normalização automática e rotas `GET`, `POST`, `PATCH` e `DELETE` (`/api/projects/[id]`).
+- API de análises em `/api/analyses`: validação com Zod, extração de requisitos da vaga (título, tipo de atuação, senioridade, tecnologias obrigatórias e diferenciais) com Gemini no servidor, cálculo determinístico do ranking com justificativa (`explanation`), persistência transacional nas tabelas `analyses` e `matches` (`matched_optional`, `missing_optional`, `explanation`) e rotas `POST`, `GET` (lista e detalhe por `id`) e `DELETE` (`/api/analyses/[id]`).
+
 
 ## Stack
 

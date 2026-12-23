@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const MAX_README_LENGTH = 400_000;
+const MIN_JOB_TEXT_LENGTH = 30;
 
 const createProjectSchema = z.object({
   name: z
@@ -51,4 +52,20 @@ const updateProjectSchema = z
     }
   );
 
-export { MAX_README_LENGTH, createProjectSchema, updateProjectSchema };
+const createAnalysisSchema = z.object({
+  jobText: z
+    .string({ required_error: 'O texto da vaga é obrigatório.' })
+    .trim()
+    .min(
+      MIN_JOB_TEXT_LENGTH,
+      `O texto da vaga deve ter no mínimo ${MIN_JOB_TEXT_LENGTH} caracteres.`
+    ),
+});
+
+export {
+  MAX_README_LENGTH,
+  MIN_JOB_TEXT_LENGTH,
+  createProjectSchema,
+  updateProjectSchema,
+  createAnalysisSchema,
+};

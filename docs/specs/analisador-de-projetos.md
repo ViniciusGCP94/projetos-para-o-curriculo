@@ -25,7 +25,7 @@ Fora do MVP: API do GitHub, busca de repositórios por username, commits e PRs, 
 - Não salva o texto inteiro do README: salva o hash, a lista bruta do Gemini e a stack detectada
 
 ## Extração da stack do README
-- O Gemini devolve só o que o README afirma usar, em JSON, com temperatura 0
+- O Gemini devolve só o que o README afirma usar, em JSON, com seed 42 e raciocínio LOW, sem enviar temperatura
 - Cada tecnologia vem como item separado e sem número de versão
 - Além de linguagens, frameworks, bancos e ferramentas, inclui conceitos e padrões que o README afirma explicitamente (REST API, JWT, MVC, RBAC, Docker, CI/CD e similares)
 - Ignora ferramentas só de documentação (Postman, dbdiagram.io) e itens como "ES Modules", a menos que o README os apresente como parte da stack
