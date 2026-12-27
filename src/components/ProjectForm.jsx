@@ -1,6 +1,15 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  FileText,
+  Link as LinkIcon,
+  Loader2,
+  RefreshCw,
+  Upload,
+} from 'lucide-react';
 import { upsertProject } from '@/services/projectsApi';
 import { fetchReadmeFromUrl, readReadmeFile } from '@/services/readmeSource';
 
@@ -39,6 +48,16 @@ function ProjectForm({ onProjectSaved }) {
       return;
     }
 
+    if (mode === 'file' && !file) {
+      setError('Selecione um arquivo README (.md ou .txt).');
+      return;
+    }
+
+    if (mode === 'url' && !url.trim()) {
+      setError('Cole o link do README.');
+      return;
+    }
+
     resetFeedback();
     setLoading(true);
 
@@ -56,6 +75,7 @@ function ProjectForm({ onProjectSaved }) {
 
       const saved = await upsertProject({
         name: trimmedName,
+        sourceType: mode === 'file' ? 'upload' : 'link',
         readmeText,
         sourceUrl,
       });
@@ -81,140 +101,214 @@ function ProjectForm({ onProjectSaved }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    submitProject();
+    if (!loading) {
+      submitProject();
+    }
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-semibold text-slate-900">Adicionar projeto</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Envie o README em arquivo (.md ou .txt) ou informe o link. Se o nome ou o
-        link já existir, o projeto será atualizado.
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+    <section className="rounded-xl border border-slate-200 bg-neutral-900 p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <label
-            htmlFor="project-name"
-            className="block text-sm font-medium text-slate-700"
+          <h2 className="font-display text-lg font-semibold text-slate-50">
+            Adicionar projeto
+          </h2>
+          <p className="mt-0.5 text-sm text-slate-400">
+            Envie o arquivo README.md ou cole o link direto para extrair as
+            tecnologias usadas.
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Origem do README"
+          className="inline-flex shrink-0 items-center rounded-lg border border-slate-200 bg-slate-100 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'file'}
+            onClick={() => handleModeChange('file')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              mode === 'file'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
-            Nome do projeto *
-          </label>
-          <input
-            id="project-name"
-            type="text"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              resetFeedback();
-            }}
-            placeholder="Ex.: Arena do Gol"
-            required
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-          />
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Enviar arquivo</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'url'}
+            onClick={() => handleModeChange('url')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              mode === 'url'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Colar link do README</span>
+          </button>
         </div>
+      </div>
 
-        <div>
-          <span className="block text-sm font-medium text-slate-700">
-            Origem do README
-          </span>
-          <div className="mt-2 inline-flex rounded-md border border-slate-200 bg-slate-50 p-1">
-            <button
-              type="button"
-              onClick={() => handleModeChange('file')}
-              className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
-                mode === 'file'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Arquivo (.md / .txt)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleModeChange('url')}
-              className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
-                mode === 'url'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Link do README
-            </button>
-          </div>
-        </div>
-
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         {mode === 'file' ? (
-          <div>
-            <label
-              htmlFor="readme-file"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Arquivo do README
-            </label>
-            <input
-              ref={fileInputRef}
-              id="readme-file"
-              type="file"
-              accept=".md,.txt,text/markdown,text/plain"
-              onChange={handleFileChange}
-              className="mt-1 block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-slate-800"
-            />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label
+                htmlFor="readme-file"
+                className="mb-1.5 block text-sm font-medium text-slate-400"
+              >
+                Arquivo README (.md ou .txt)
+              </label>
+              <label
+                htmlFor="readme-file"
+                className="group flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm transition-colors hover:border-blue-400 hover:bg-blue-50/10"
+              >
+                <span className="flex items-center gap-2 truncate text-slate-400">
+                  <FileText
+                    className="h-4 w-4 shrink-0 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {file ? file.name : 'Escolher arquivo README.md ou .txt'}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-blue-600 group-hover:text-blue-400">
+                  Procurar
+                </span>
+              </label>
+              <input
+                ref={fileInputRef}
+                id="readme-file"
+                type="file"
+                accept=".md,.txt,text/markdown,text/plain"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="project-name"
+                className="mb-1.5 block text-sm font-medium text-slate-400"
+              >
+                Nome do projeto <span className="text-red-600">*</span>
+              </label>
+              <input
+                id="project-name"
+                type="text"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  resetFeedback();
+                }}
+                placeholder="Ex.: API de Pedidos em Node"
+                required
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+              />
+            </div>
           </div>
         ) : (
-          <div>
-            <label
-              htmlFor="readme-url"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Link do README
-            </label>
-            <input
-              id="readme-url"
-              type="url"
-              value={url}
-              onChange={(event) => {
-                setUrl(event.target.value);
-                resetFeedback();
-              }}
-              placeholder="https://github.com/usuario/repositorio/blob/main/README.md"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              Links github.com/.../blob/... são convertidos automaticamente para raw.
-            </p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label
+                htmlFor="readme-url"
+                className="mb-1.5 block text-sm font-medium text-slate-800"
+              >
+                URL do README
+              </label>
+              <input
+                id="readme-url"
+                type="url"
+                value={url}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                  resetFeedback();
+                }}
+                placeholder="https://github.com/usuario/repo/blob/main/README.md"
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="project-name"
+                className="mb-1.5 block text-sm font-medium text-slate-800"
+              >
+                Nome do projeto <span className="text-red-600">*</span>
+              </label>
+              <input
+                id="project-name"
+                type="text"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  resetFeedback();
+                }}
+                placeholder="Ex.: API de Pedidos em Node"
+                required
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+              />
+            </div>
           </div>
         )}
 
         {error && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            <span>{error}</span>
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-red-700"
+                aria-hidden="true"
+              />
+              <span>{error}</span>
+            </div>
             {canRetry && (
               <button
                 type="button"
                 onClick={submitProject}
                 disabled={loading}
-                className="rounded border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-1.5 self-start whitespace-nowrap rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-800 transition-colors hover:bg-red-100 disabled:opacity-60 sm:self-auto"
               >
-                Tentar de novo
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tentar novamente</span>
               </button>
             )}
           </div>
         )}
 
         {success && (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-            {success}
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          >
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+              aria-hidden="true"
+            />
+            <span>{success}</span>
           </div>
         )}
 
-        <div className="pt-1">
+        <div className="flex items-center justify-end pt-1">
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-            {loading ? 'Analisando e salvando...' : 'Salvar projeto'}
+            {loading && (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>
+              {loading ? 'Analisando e salvando...' : 'Salvar e extrair stack'}
+            </span>
           </button>
         </div>
       </form>
