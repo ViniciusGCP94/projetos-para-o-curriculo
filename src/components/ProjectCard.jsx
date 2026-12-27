@@ -6,10 +6,10 @@ import { deleteProject, updateProject } from '@/services/projectsApi';
 
 const TOKEN_VARIANT_STYLES = {
   neutral: 'border-slate-200 bg-slate-50 text-slate-700',
-  raw: 'border-slate-200 bg-slate-50 text-slate-600 font-mono',
-  detected: 'border-slate-200 bg-white text-slate-700',
+  raw: 'border-slate-50 bg-zinc-800 text-slate-50 font-mono',
+  detected: 'border-slate-50 bg-zinc-800 text-slate-50',
   inferred: 'border-dashed border-slate-300 bg-slate-50/80 text-slate-700',
-  manual: 'border-blue-200 bg-blue-50/70 text-blue-900',
+  manual: 'border-blue-300 bg-zinc-800 text-blue-300',
 };
 
 function TechTokens({
