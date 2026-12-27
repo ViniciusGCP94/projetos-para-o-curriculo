@@ -1,72 +1,107 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { deleteProject, updateProject } from '@/services/projectsApi';
 
-function parseManualInput(value) {
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
+const TOKEN_VARIANT_STYLES = {
+  neutral: 'border-slate-200 bg-slate-50 text-slate-700',
+  raw: 'border-slate-200 bg-slate-50 text-slate-600 font-mono',
+  detected: 'border-slate-200 bg-white text-slate-700',
+  inferred: 'border-dashed border-slate-300 bg-slate-50/80 text-slate-700',
+  manual: 'border-blue-200 bg-blue-50/70 text-blue-900',
+};
 
-function TechList({ items, emptyMessage, badgeClassName, inferredSet }) {
+function TechTokens({
+  items = [],
+  variant = 'neutral',
+  emptyText = 'Nenhuma tecnologia listada.',
+  suffixLabel = '',
+  onRemove = null,
+  disabled = false,
+}) {
   if (!items || items.length === 0) {
-    return <p className="text-xs text-slate-400">{emptyMessage}</p>;
+    return <p className="text-xs text-slate-400">{emptyText}</p>;
   }
+
+  const badgeStyle = TOKEN_VARIANT_STYLES[variant] || TOKEN_VARIANT_STYLES.neutral;
 
   return (
     <div className="flex flex-wrap gap-1.5">
-      {items.map((tech) => {
-        const isInferred = inferredSet?.has(tech);
-        return (
-          <span
-            key={tech}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeClassName}`}
-          >
-            <span>{tech}</span>
-            {isInferred && (
-              <span className="rounded bg-white/70 px-1 text-[10px] font-normal text-slate-600">
-                inferida
-              </span>
-            )}
-          </span>
-        );
-      })}
+      {items.map((tech, index) => (
+        <span
+          key={`${tech}-${index}`}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium leading-none ${badgeStyle}`}
+        >
+          <span>{tech}</span>
+          {suffixLabel && (
+            <span className="text-[11px] font-normal text-slate-400">
+              · {suffixLabel}
+            </span>
+          )}
+          {typeof onRemove === 'function' && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onRemove(tech)}
+              aria-label={`Remover ${tech}`}
+              className="ml-0.5 cursor-pointer rounded p-0.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+        </span>
+      ))}
     </div>
   );
+}
+
+function formatDatePtBr(value) {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
 }
 
 function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
   const rawTechnologies = project.raw_technologies || [];
   const detectedTechnologies = project.detected_technologies || [];
   const inferredTechnologies = project.inferred_technologies || [];
-  const manualTechnologies = project.manual_technologies || [];
-  const inferredSet = new Set(inferredTechnologies);
+  const manualTechnologies = project.manual_technologies;
+  const hasManualOverride = Array.isArray(manualTechnologies);
 
-  const [isEditingManual, setIsEditingManual] = useState(false);
-  const [manualInput, setManualInput] = useState(manualTechnologies.join(', '));
+  const [newTechInput, setNewTechInput] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busyAction, setBusyAction] = useState(''); // '' | 'manual' | 'toggle' | 'delete'
   const [error, setError] = useState('');
 
   const isActive = project.is_active !== false;
-  const hasEffectiveStack =
-    manualTechnologies.length > 0 ||
-    detectedTechnologies.length > 0 ||
-    inferredTechnologies.length > 0;
+  const displayedManual = hasManualOverride
+    ? manualTechnologies
+    : detectedTechnologies;
+  const effectiveCount = hasManualOverride
+    ? manualTechnologies.length
+    : detectedTechnologies.length + inferredTechnologies.length;
+  const updatedAtLabel = formatDatePtBr(project.updated_at);
 
-  async function handleSaveManual(event) {
-    event.preventDefault();
+  async function saveManualStack(nextList) {
     setError('');
     setBusyAction('manual');
 
     try {
-      const parsed = parseManualInput(manualInput);
       const updated = await updateProject(project.id, {
-        manual_technologies: parsed.length > 0 ? parsed : null,
+        manual_technologies: nextList,
       });
-
-      setIsEditingManual(false);
       if (onProjectUpdated) {
         onProjectUpdated(updated);
       }
@@ -77,24 +112,43 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
     }
   }
 
-  async function handleClearManual() {
-    setError('');
-    setBusyAction('manual');
+  function handleAddManualTech(event) {
+    event.preventDefault();
+    const added = newTechInput
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
 
-    try {
-      const updated = await updateProject(project.id, {
-        manual_technologies: null,
-      });
-      setManualInput('');
-      setIsEditingManual(false);
-      if (onProjectUpdated) {
-        onProjectUpdated(updated);
-      }
-    } catch (err) {
-      setError(err?.message || 'Não foi possível limpar a stack manual.');
-    } finally {
-      setBusyAction('');
+    if (added.length === 0) {
+      return;
     }
+
+    const base = hasManualOverride ? manualTechnologies : detectedTechnologies;
+    const seen = new Set(base.map((tech) => tech.toLowerCase()));
+    const merged = [...base];
+
+    for (const item of added) {
+      const key = item.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(item);
+      }
+    }
+
+    setNewTechInput('');
+    saveManualStack(merged);
+  }
+
+  function handleRemoveManualTech(techToRemove) {
+    const base = hasManualOverride ? manualTechnologies : detectedTechnologies;
+    const updated = base.filter(
+      (tech) => tech.toLowerCase() !== techToRemove.toLowerCase()
+    );
+    saveManualStack(updated);
+  }
+
+  function handleResetManualStack() {
+    saveManualStack(null);
   }
 
   async function handleToggleActive() {
@@ -115,14 +169,7 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
     }
   }
 
-  async function handleDelete() {
-    const confirmed = window.confirm(
-      `Apagar o projeto "${project.name}"? Atenção: isso também remove os registros dele em análises antigas e pode alterar resultados já salvos. Para uso normal, prefira desativar.`
-    );
-    if (!confirmed) {
-      return;
-    }
-
+  async function handleDeleteConfirmed() {
     setError('');
     setBusyAction('delete');
 
@@ -133,6 +180,7 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
       }
     } catch (err) {
       setError(err?.message || 'Não foi possível apagar o projeto.');
+      setConfirmDelete(false);
     } finally {
       setBusyAction('');
     }
@@ -140,52 +188,82 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
 
   return (
     <article
-      className={`rounded-xl border p-5 shadow-sm transition-opacity ${
+      className={`rounded-xl border p-6 transition-opacity ${
         isActive
-          ? 'border-slate-200 bg-white'
-          : 'border-slate-200 bg-slate-50 opacity-75'
+          ? 'border-slate-200 bg-neutral-900'
+          : 'border-slate-200 bg-slate-50/70 opacity-80'
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-slate-900">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h3 className="font-display truncate text-base font-semibold text-slate-50">
               {project.name}
             </h3>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                isActive
-                  ? 'bg-emerald-100 text-emerald-700'
-                  : 'bg-slate-200 text-slate-600'
-              }`}
-            >
-              {isActive ? 'Ativo' : 'Inativo'}
-            </span>
-            {!hasEffectiveStack && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+            {!isActive && (
+              <span className="text-xs font-medium text-slate-300">
+                (Desativado)
+              </span>
+            )}
+            {effectiveCount === 0 && (
+              <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900">
                 sem stack detectada
               </span>
             )}
           </div>
 
-          {project.source_url && (
-            <a
-              href={project.source_url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 block break-all text-xs text-slate-500 underline hover:text-slate-800"
-            >
-              {project.source_url}
-            </a>
-          )}
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+            <span>{project.source_url ? 'Link' : 'Arquivo'}</span>
+            {updatedAtLabel && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">
+                  Atualizado em {updatedAtLabel}
+                </span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span>
+              Stack em uso:{' '}
+              <strong className="font-medium text-slate-300">
+                {hasManualOverride ? 'Manual' : 'Detectada pela IA'}
+              </strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">
+              {effectiveCount} {effectiveCount === 1 ? 'efetiva' : 'efetivas'}
+              {!hasManualOverride && inferredTechnologies.length > 0
+                ? ` (${inferredTechnologies.length} inferida${
+                    inferredTechnologies.length > 1 ? 's' : ''
+                  })`
+                : ''}
+            </span>
+            {project.source_url && (
+              <>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={project.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="max-w-xs truncate text-blue-600 hover:underline"
+                >
+                  Abrir fonte
+                </a>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={handleToggleActive}
             disabled={busyAction !== ''}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className={`min-h-[36px] cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+              isActive
+                ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                : 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100'
+            }`}
           >
             {busyAction === 'toggle'
               ? 'Salvando...'
@@ -194,113 +272,156 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
                 : 'Ativar'}
           </button>
 
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={busyAction !== ''}
-            className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busyAction === 'delete' ? 'Apagando...' : 'Apagar'}
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-3">
-        <div>
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Lista bruta (Gemini)
-          </h4>
-          <TechList
-            items={rawTechnologies}
-            emptyMessage="Nenhuma tecnologia retornada."
-            badgeClassName="bg-slate-100 text-slate-700"
-          />
-        </div>
-
-        <div>
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Stack normalizada
-          </h4>
-          <TechList
-            items={[...detectedTechnologies, ...inferredTechnologies]}
-            emptyMessage="Nenhuma stack normalizada."
-            badgeClassName="bg-sky-100 text-sky-800"
-            inferredSet={inferredSet}
-          />
-        </div>
-
-        <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Stack manual
-            </h4>
-            {!isEditingManual && (
+          {confirmDelete ? (
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setManualInput(manualTechnologies.join(', '));
-                  setIsEditingManual(true);
-                  setError('');
-                }}
-                className="text-xs font-medium text-slate-700 underline hover:text-slate-900"
+                onClick={handleDeleteConfirmed}
+                disabled={busyAction !== ''}
+                className="min-h-[36px] cursor-pointer whitespace-nowrap rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Editar
+                {busyAction === 'delete'
+                  ? 'Apagando...'
+                  : 'Confirmar exclusão'}
               </button>
-            )}
-          </div>
-
-          {isEditingManual ? (
-            <form onSubmit={handleSaveManual} className="space-y-2">
-              <textarea
-                rows={3}
-                value={manualInput}
-                onChange={(event) => setManualInput(event.target.value)}
-                placeholder="Ex.: React, Node.js, PostgreSQL"
-                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-              />
-              <p className="text-[11px] text-slate-500">
-                Separe as tecnologias por vírgula.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="submit"
-                  disabled={busyAction !== ''}
-                  className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
-                >
-                  {busyAction === 'manual' ? 'Salvando...' : 'Salvar'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingManual(false)}
-                  disabled={busyAction !== ''}
-                  className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
-                >
-                  Cancelar
-                </button>
-                {manualTechnologies.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleClearManual}
-                    disabled={busyAction !== ''}
-                    className="rounded-md border border-amber-300 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-50 disabled:opacity-60"
-                  >
-                    Voltar para detectada
-                  </button>
-                )}
-              </div>
-            </form>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                disabled={busyAction !== ''}
+                className="min-h-[36px] cursor-pointer whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+            </div>
           ) : (
-            <TechList
-              items={manualTechnologies}
-              emptyMessage="Usando a stack detectada."
-              badgeClassName="bg-emerald-100 text-emerald-800"
-            />
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              disabled={busyAction !== ''}
+              aria-label={`Apagar projeto ${project.name}`}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Apagar</span>
+            </button>
           )}
         </div>
       </div>
 
+      <div className="mt-5 grid grid-cols-1 gap-6 border-t border-slate-100 pt-5 lg:grid-cols-3">
+        <div>
+          <div className="mb-2.5 flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-slate-400">
+              Lista bruta (Gemini)
+            </h4>
+            <span className="font-mono text-xs tabular-nums text-slate-50">
+              {rawTechnologies.length}{' '}
+              {rawTechnologies.length === 1 ? 'item' : 'itens'}
+            </span>
+          </div>
+          <TechTokens
+            items={rawTechnologies}
+            variant="raw"
+            emptyText="Nenhuma tecnologia retornada."
+          />
+        </div>
+
+        <div>
+          <div className="mb-2.5 flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-slate-400">
+              Stack normalizada (IA)
+            </h4>
+            <span className="font-mono text-xs tabular-nums text-slate-50">
+              {detectedTechnologies.length}{' '}
+              {detectedTechnologies.length === 1 ? 'item' : 'itens'}
+            </span>
+          </div>
+          <TechTokens
+            items={detectedTechnologies}
+            variant="detected"
+            emptyText="Nenhuma tecnologia detectada no README."
+          />
+
+          {inferredTechnologies.length > 0 && (
+            <div className="mt-3 border-t border-slate-100 pt-2.5">
+              <p className="mb-1.5 text-[11px] font-medium text-slate-400">
+                Tecnologias implícitas na detecção
+              </p>
+              <TechTokens
+                items={inferredTechnologies}
+                variant="inferred"
+                suffixLabel="inferida"
+              />
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <h4 className="text-xs font-semibold text-slate-400">
+              Stack manual (editável)
+            </h4>
+            <div className="flex items-center gap-3">
+              {hasManualOverride && (
+                <button
+                  type="button"
+                  onClick={handleResetManualStack}
+                  disabled={busyAction !== ''}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  <span>Usar detectada</span>
+                </button>
+              )}
+              <span className="font-mono text-xs tabular-nums text-slate-400">
+                {displayedManual.length}{' '}
+                {displayedManual.length === 1 ? 'item' : 'itens'}
+              </span>
+            </div>
+          </div>
+
+          <TechTokens
+            items={displayedManual}
+            variant={hasManualOverride ? 'manual' : 'neutral'}
+            emptyText="Stack manual vazia. Adicione tecnologias abaixo."
+            onRemove={handleRemoveManualTech}
+            disabled={busyAction !== ''}
+          />
+
+          <form onSubmit={handleAddManualTech} className="mt-3 flex gap-2">
+            <input
+              type="text"
+              value={newTechInput}
+              onChange={(event) => setNewTechInput(event.target.value)}
+              placeholder="Adicionar tecnologia (ex.: Docker, React)"
+              aria-label={`Adicionar tecnologia em ${project.name}`}
+              disabled={busyAction !== ''}
+              className="min-h-[36px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={busyAction !== ''}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Adicionar</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {confirmDelete && (
+        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          Atenção: apagar este projeto também remove os registros dele em
+          análises antigas e pode alterar resultados já salvos.
+        </p>
+      )}
+
       {error && (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <div
+          role="alert"
+          className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
+        >
           {error}
         </div>
       )}
