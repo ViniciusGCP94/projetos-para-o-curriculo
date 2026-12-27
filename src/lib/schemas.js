@@ -62,10 +62,13 @@ const createAnalysisSchema = z.object({
     ),
 });
 
+const idSchema = z.uuid();
+
 export {
   MAX_README_LENGTH,
   MIN_JOB_TEXT_LENGTH,
   createProjectSchema,
   updateProjectSchema,
   createAnalysisSchema,
+  idSchema
 };

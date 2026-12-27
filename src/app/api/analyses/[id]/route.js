@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server';
 import { getAnalysisById, removeAnalysis } from '../../../../server/services/analysisService.js';
+import { idSchema } from '../../../../lib/schemas.js';
 
 async function GET(_request, { params }) {
   const { id } = await params;
+  const parsedId = idSchema.safeParse(id);
 
+  if (!parsedId.success) {
+    return NextResponse.json(
+      { error: 'ID inválido.' },
+      { status: 400 }
+    );
+  }
+  
   try {
     const result = await getAnalysisById(id);
     return NextResponse.json(result, { status: 200 });
@@ -25,6 +34,14 @@ async function GET(_request, { params }) {
 
 async function DELETE(_request, { params }) {
   const { id } = await params;
+   const parsedId = idSchema.safeParse(id);
+
+  if (!parsedId.success) {
+    return NextResponse.json(
+      { error: 'ID inválido.' },
+      { status: 400 }
+    );
+  }
 
   try {
     await removeAnalysis(id);
