@@ -74,10 +74,10 @@ function formatDatePtBr(value) {
 }
 
 function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
-  const rawTechnologies = project.raw_technologies || [];
-  const detectedTechnologies = project.detected_technologies || [];
-  const inferredTechnologies = project.inferred_technologies || [];
-  const manualTechnologies = project.manual_technologies;
+  const rawTechnologies = project.rawTechnologies || [];
+  const detectedTechnologies = project.detectedTechnologies || [];
+  const inferredTechnologies = project.implicitTechnologies || [];
+  const manualTechnologies = project.manualTechnologies;
   const hasManualOverride = Array.isArray(manualTechnologies);
 
   const [newTechInput, setNewTechInput] = useState('');
@@ -85,14 +85,16 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
   const [busyAction, setBusyAction] = useState(''); // '' | 'manual' | 'toggle' | 'delete'
   const [error, setError] = useState('');
 
-  const isActive = project.is_active !== false;
+  const isActive = project.isActive !== false;
   const displayedManual = hasManualOverride
     ? manualTechnologies
     : detectedTechnologies;
-  const effectiveCount = hasManualOverride
-    ? manualTechnologies.length
-    : detectedTechnologies.length + inferredTechnologies.length;
-  const updatedAtLabel = formatDatePtBr(project.updated_at);
+  const effectiveCount = Array.isArray(project.effectiveTechnologies)
+    ? project.effectiveTechnologies.length
+    : hasManualOverride
+      ? manualTechnologies.length
+      : detectedTechnologies.length + inferredTechnologies.length;
+  const updatedAtLabel = formatDatePtBr(project.updatedAt);
 
   async function saveManualStack(nextList) {
     setError('');
@@ -100,7 +102,7 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
 
     try {
       const updated = await updateProject(project.id, {
-        manual_technologies: nextList,
+        manualTechnologies: nextList,
       });
       if (onProjectUpdated) {
         onProjectUpdated(updated);
@@ -157,7 +159,7 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
 
     try {
       const updated = await updateProject(project.id, {
-        is_active: !isActive,
+        isActive: !isActive,
       });
       if (onProjectUpdated) {
         onProjectUpdated(updated);
@@ -213,7 +215,7 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-            <span>{project.source_url ? 'Link' : 'Arquivo'}</span>
+            <span>{project.sourceType ? 'Link' : 'Arquivo'}</span>
             {updatedAtLabel && (
               <>
                 <span aria-hidden="true">·</span>
@@ -238,11 +240,11 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
                   })`
                 : ''}
             </span>
-            {project.source_url && (
+            {project.sourceUrl && (
               <>
                 <span aria-hidden="true">·</span>
                 <a
-                  href={project.source_url}
+                  href={project.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="max-w-xs truncate text-blue-600 hover:underline"

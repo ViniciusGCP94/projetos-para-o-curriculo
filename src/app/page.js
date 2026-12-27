@@ -8,12 +8,15 @@ import ProjectForm from '@/components/ProjectForm';
 import { listProjects } from '@/services/projectsApi';
 
 function getEffectiveTechs(project) {
-  if (Array.isArray(project.manual_technologies)) {
-    return project.manual_technologies;
+  if (Array.isArray(project.effectiveTechnologies)) {
+    return project.effectiveTechnologies;
+  }
+  if (Array.isArray(project.manualTechnologies)) {
+    return project.manualTechnologies;
   }
   return [
-    ...(project.detected_technologies || []),
-    ...(project.inferred_technologies || []),
+    ...(project.detectedTechnologies || []),
+    ...(project.implicitTechnologies || []),
   ];
 }
 
@@ -69,7 +72,7 @@ function ProjectsPage() {
     () =>
       projects.filter(
         (project) =>
-          project.is_active !== false && getEffectiveTechs(project).length > 0
+          project.isActive !== false && getEffectiveTechs(project).length > 0
       ).length,
     [projects]
   );
@@ -77,7 +80,7 @@ function ProjectsPage() {
   const filteredProjects = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     return projects.filter((project) => {
-      const isActive = project.is_active !== false;
+      const isActive = project.isActive !== false;
       if (statusFilter === 'active' && !isActive) {
         return false;
       }
