@@ -188,7 +188,7 @@ function ProjectsPage() {
                     onClick={() => setStatusFilter(opt.id)}
                     className={`cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       statusFilter === opt.id
-                        ? 'bg-white text-slate-900 shadow-xs'
+                        ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
