@@ -28,12 +28,13 @@ async function listProjects() {
   return parseJsonResponse(response);
 }
 
-async function upsertProject({ name, readmeText, sourceUrl }) {
+async function upsertProject({ name, sourceType, readmeText, sourceUrl }) {
   const response = await fetch('/api/projects', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       name,
+      sourceType,
       readmeText,
       sourceUrl: sourceUrl || null,
     }),
