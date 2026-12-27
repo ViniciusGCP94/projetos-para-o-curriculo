@@ -369,7 +369,7 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
                   type="button"
                   onClick={handleResetManualStack}
                   disabled={busyAction !== ''}
-                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-blue-400 transition-colors hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   <span>Usar detectada</span>
