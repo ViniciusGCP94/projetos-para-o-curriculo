@@ -19,39 +19,50 @@ function TechTokens({
   suffixLabel = '',
   onRemove = null,
   disabled = false,
+  highlightNewAgainst = null,
 }) {
   if (!items || items.length === 0) {
     return <p className="text-xs text-slate-400">{emptyText}</p>;
   }
 
-  const badgeStyle = TOKEN_VARIANT_STYLES[variant] || TOKEN_VARIANT_STYLES.neutral;
+  const baseBadgeStyle = TOKEN_VARIANT_STYLES[variant] || TOKEN_VARIANT_STYLES.neutral;
+  const knownSet = Array.isArray(highlightNewAgainst)
+    ? new Set(highlightNewAgainst.map((tech) => tech.toLowerCase()))
+    : null;
 
   return (
     <div className="flex flex-wrap gap-1.5">
-      {items.map((tech, index) => (
-        <span
-          key={`${tech}-${index}`}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium leading-none ${badgeStyle}`}
-        >
-          <span>{tech}</span>
-          {suffixLabel && (
-            <span className="text-[11px] font-normal text-slate-400">
-              · {suffixLabel}
-            </span>
-          )}
-          {typeof onRemove === 'function' && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onRemove(tech)}
-              aria-label={`Remover ${tech}`}
-              className="ml-0.5 cursor-pointer rounded p-0.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
-        </span>
-      ))}
+      {items.map((tech, index) => {
+        const isManualAdded = knownSet && !knownSet.has(tech.toLowerCase());
+        const badgeStyle = isManualAdded
+          ? TOKEN_VARIANT_STYLES.manual
+          : baseBadgeStyle;
+
+        return (
+          <span
+            key={`${tech}-${index}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium leading-none ${badgeStyle}`}
+          >
+            <span>{tech}</span>
+            {suffixLabel && (
+              <span className="text-[11px] font-normal text-slate-400">
+                · {suffixLabel}
+              </span>
+            )}
+            {typeof onRemove === 'function' && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onRemove(tech)}
+                aria-label={`Remover ${tech}`}
+                className="ml-0.5 cursor-pointer rounded p-0.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -384,7 +395,8 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
 
           <TechTokens
             items={displayedManual}
-            variant={hasManualOverride ? 'manual' : 'neutral'}
+            variant="neutral"
+            highlightNewAgainst={detectedTechnologies}
             emptyText="Stack manual vazia. Adicione tecnologias abaixo."
             onRemove={handleRemoveManualTech}
             disabled={busyAction !== ''}
