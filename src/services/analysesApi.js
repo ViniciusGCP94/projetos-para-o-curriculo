@@ -6,6 +6,7 @@ function createApiError(message, status) {
 
 function redirectToLogin() {
   if (typeof window !== 'undefined' && window.location.pathname !== '/entrar') {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = '/entrar';
   }
 }
@@ -51,10 +52,10 @@ async function request(url, options = {}) {
   return data;
 }
 
-async function createAnalysis(jobDescription) {
+async function createAnalysis(jobText) {
   return request('/api/analyses', {
     method: 'POST',
-    body: JSON.stringify({ jobDescription }),
+    body: JSON.stringify({ jobText }),
   });
 }
 
