@@ -92,7 +92,7 @@ function AnalisePage() {
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label
                 htmlFor="job-description"
-                className="text-sm font-medium text-slate-300"
+                className="text-sm font-medium text-slate-50"
               >
                 Descrição da vaga
               </label>
@@ -111,7 +111,7 @@ function AnalisePage() {
               disabled={loading}
               rows={12}
               placeholder="Cole aqui os requisitos, stack desejada e diferenciais da vaga..."
-              className="w-full resize-y rounded-lg border border-slate-300 bg-white p-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:opacity-70"
+              className="w-full resize-y rounded-lg border border-slate-50 bg-zinc-800 p-4 text-sm text-slate-100 placeholder:text-blue-200 transition-colors focus:bg-neutral-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:opacity-70"
             />
           </div>
 

@@ -192,10 +192,10 @@ function ResultadoPage({ params }) {
   }
 
   const analysis = data?.analysis || data || {};
-  const matches = Array.isArray(data?.matches)
-    ? data.matches
-    : Array.isArray(analysis.matches)
-      ? analysis.matches
+  const matches = Array.isArray(data?.ranking)
+    ? data.ranking
+    : Array.isArray(data?.matches)
+      ? data.matches
       : [];
   const projectsWithoutStack = Array.isArray(data?.projectsWithoutStack)
     ? data.projectsWithoutStack
@@ -204,7 +204,7 @@ function ResultadoPage({ params }) {
       : [];
 
   const title = analysis.jobTitle || 'Vaga sem título';
-  const jobType = analysis.jobType || 'Tipo não identificado';
+  const jobType = analysis.roleType || 'Tipo não identificado';
   const seniorityLabel = formatSeniority(analysis.seniority);
   const createdAtLabel = formatDatePtBr(analysis.createdAt);
 
@@ -220,8 +220,8 @@ function ResultadoPage({ params }) {
     return Number(b.score ?? 0) - Number(a.score ?? 0);
   });
 
-  const passedMatches = sortedMatches.filter((item) => item.passed === true);
-  const failedMatches = sortedMatches.filter((item) => item.passed !== true);
+  const passedMatches = sortedMatches.filter((item) => item.passedFilter === true);
+  const failedMatches = sortedMatches.filter((item) => item.passedFilter !== true);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
