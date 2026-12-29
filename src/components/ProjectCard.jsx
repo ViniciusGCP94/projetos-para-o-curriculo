@@ -5,7 +5,7 @@ import { Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { deleteProject, updateProject } from '@/services/projectsApi';
 
 const TOKEN_VARIANT_STYLES = {
-  neutral: 'border-slate-200 bg-slate-50 text-slate-700',
+  neutral: 'border-slate-200 bg-zinc-800 text-slate-50',
   raw: 'border-slate-50 bg-zinc-800 text-slate-50 font-mono',
   detected: 'border-slate-50 bg-zinc-800 text-slate-50',
   inferred: 'border-dashed border-slate-300 bg-slate-50/80 text-slate-700',
