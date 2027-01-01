@@ -28,18 +28,25 @@ function removeDuplicatesFromOptional(requiredList, optionalList) {
 }
 
 async function createAnalysis(jobText) {
+  const allProjects = await listProjects();
+  const activeProjects = allProjects.filter((project) => project.isActive);
+
+  if (rankedMatches.length === 0) {
+    throw createHttpError(
+      'Nenhum projeto ativo com stack detectada foi encontrado. Adicione ou ative projetos antes de analisar uma vaga.',
+      422,
+      'NO_ELIGIBLE_PROJECTS'
+    );
+  }
+
   const extracted = await extractRequirementsFromJob(jobText);
   
-
   const requiredTechnologies = normalizeTechList(extracted.requiredTechnologies);
   const rawOptional = normalizeTechList(extracted.optionalTechnologies);
   const optionalTechnologies = removeDuplicatesFromOptional(
     requiredTechnologies,
     rawOptional
   );
-
-  const allProjects = await listProjects();
-  const activeProjects = allProjects.filter((project) => project.isActive);
 
   const { rankedMatches, withoutStack } = rankProjectsForAnalysis(
     activeProjects,
