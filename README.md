@@ -2,6 +2,8 @@
 
 Aplicação web que ajuda a escolher quais projetos do portfólio colocar no currículo para cada vaga. Você envia o README de cada projeto, cola a descrição da vaga, e o app devolve um ranking dos projetos que mais combinam com ela, olhando primeiro as stacks.
 
+**Deploy:** https://projetos-para-o-curriculo.vercel.app
+
 ## O problema
 
 Ao se candidatar a vagas diferentes, é comum ficar em dúvida sobre quais projetos destacar no currículo. Comparar a stack de cada projeto com os requisitos de cada vaga, um por um, é trabalhoso e fácil de errar.
@@ -36,7 +38,7 @@ A inteligência artificial só extrai informação. O cálculo do score, o filtr
 
 ## Status
 
-MVP funcional, em fase de acabamento. A lógica foi validada em um protótipo no Google AI Studio e depois migrada, fase por fase, para a versão completa com Next.js e PostgreSQL.
+MVP concluído. A lógica foi validada em um protótipo no Google AI Studio e depois migrada, fase por fase, para a versão completa com Next.js e PostgreSQL.
 
 ## Detalhes técnicos
 
