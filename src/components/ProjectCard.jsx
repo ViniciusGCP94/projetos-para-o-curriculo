@@ -226,7 +226,7 @@ function ProjectCard({ project, onProjectUpdated, onProjectDeleted }) {
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-            <span>{project.sourceType ? 'Link' : 'Arquivo'}</span>
+            <span>{project.sourceType === 'link' ? 'Link' : 'Arquivo'}</span>
             {updatedAtLabel && (
               <>
                 <span aria-hidden="true">·</span>

@@ -1,4 +1,18 @@
+function redirectToLogin() {
+  if (typeof window !== 'undefined' && window.location.pathname !== '/entrar') {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = '/entrar';
+  }
+}
+
 async function parseJsonResponse(response) {
+  if (response.status === 401) {
+    redirectToLogin();
+    const error = new Error('Sua sessão expirou. Faça login novamente.');
+    error.status = 401;
+    throw error;
+  }
+
   let payload = null;
   try {
     payload = await response.json();
@@ -20,8 +34,20 @@ async function parseJsonResponse(response) {
   return payload;
 }
 
+async function safeFetch(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch {
+    const error = new Error(
+      'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'
+    );
+    error.status = 0;
+    throw error;
+  }
+}
+
 async function listProjects() {
-  const response = await fetch('/api/projects', {
+  const response = await safeFetch('/api/projects', {
     method: 'GET',
     cache: 'no-store',
   });
@@ -29,7 +55,7 @@ async function listProjects() {
 }
 
 async function upsertProject({ name, sourceType, readmeText, sourceUrl }) {
-  const response = await fetch('/api/projects', {
+  const response = await safeFetch('/api/projects', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -43,7 +69,7 @@ async function upsertProject({ name, sourceType, readmeText, sourceUrl }) {
 }
 
 async function updateProject(id, data) {
-  const response = await fetch(`/api/projects/${id}`, {
+  const response = await safeFetch(`/api/projects/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -52,7 +78,7 @@ async function updateProject(id, data) {
 }
 
 async function deleteProject(id) {
-  const response = await fetch(`/api/projects/${id}`, {
+  const response = await safeFetch(`/api/projects/${id}`, {
     method: 'DELETE',
   });
   return parseJsonResponse(response);
